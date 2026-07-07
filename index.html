@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BiteMetrics | Food Ordering Behavior Analytics Dashboard</title>
+  <meta name="description" content="Explore interactive insights, consumer demographics, psychology, and operational patterns on food ordering behavior using BiteMetrics.">
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Local Libraries for offline reliability -->
+  <script src="libs/papaparse.min.js"></script>
+  <script src="libs/apexcharts.min.js"></script>
+  <script src="libs/lucide.min.js"></script>
+</head>
+<body>
+
+  <!-- Loading Screen Overlay -->
+  <div id="loader-overlay" class="loader-overlay">
+    <div class="loader-spinner" id="loader-spinner"></div>
+    <h2 id="loader-title">BiteMetrics Analytics</h2>
+    <p id="loader-status">Initializing dataset & engine...</p>
+    
+    <!-- Fallback CSV Upload -->
+    <div id="fallback-upload" style="display: none; margin-top: 24px; text-align: center; max-width: 420px; padding: 24px; background: rgba(255, 255, 255, 0.03); border: 2px dashed rgba(255, 255, 255, 0.15); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+      <p style="margin-bottom: 16px; font-size: 14px; color: var(--text-secondary); line-height: 1.5;">
+        We couldn't load the dataset automatically. This happens if the dashboard is opened as a local file (CORS policy) or if the CSV file is missing from the directory.
+      </p>
+      <p style="margin-bottom: 20px; font-size: 14px; font-weight: 500; color: var(--text-primary);">
+        Please select the <strong>food_ordering_behavior_dataset.csv</strong> file manually:
+      </p>
+      <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+      <button onclick="document.getElementById('csv-file-input').click()" style="padding: 10px 20px; background: var(--primary); border: none; border-radius: 8px; color: white; font-family: var(--font-sans); font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s;">
+        <i data-lucide="upload" style="width: 16px; height: 16px;"></i> Browse CSV File
+      </button>
+    </div>
+  </div>
+
+  <div class="app-container">
+    
+    <!-- Sidebar Control Panel -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <i data-lucide="chef-hat"></i>
+        <h1>BiteMetrics</h1>
+      </div>
+      
+      <div class="sidebar-content">
+        <!-- Filter Header -->
+        <div class="filter-section">
+          <h3>Filters Panel</h3>
+        </div>
+        
+        <!-- City Filter -->
+        <div class="filter-section">
+          <label class="form-label" for="filter-city">City Location</label>
+          <select id="filter-city" class="custom-select">
+            <option value="All">All Cities</option>
+            <option value="Bangalore">Bangalore</option>
+            <option value="Chandigarh">Chandigarh</option>
+            <option value="Delhi">Delhi</option>
+            <option value="Hyderabad">Hyderabad</option>
+            <option value="Mumbai">Mumbai</option>
+            <option value="Pune">Pune</option>
+          </select>
+        </div>
+
+        <!-- Cuisine Filter -->
+        <div class="filter-section">
+          <h3>Cuisines</h3>
+          <div class="checkbox-group" id="cuisine-group">
+            <label class="checkbox-label">
+              <input type="checkbox" value="Biryani" checked id="cuisine-biryani"> Biryani
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" value="Chinese" checked id="cuisine-chinese"> Chinese
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" value="Desserts" checked id="cuisine-desserts"> Desserts
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" value="Fast Food" checked id="cuisine-fastfood"> Fast Food
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" value="North Indian" checked id="cuisine-northindian"> North Indian
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" value="South Indian" checked id="cuisine-southindian"> South Indian
+            </label>
+          </div>
+        </div>
+
+        <!-- Day Type Filter -->
+        <div class="filter-section">
+          <h3>Day Type</h3>
+          <div class="radio-group" id="daytype-group">
+            <div class="radio-btn">
+              <input type="radio" name="day_type" value="All" id="day-all" checked>
+              <label for="day-all">All</label>
+            </div>
+            <div class="radio-btn">
+              <input type="radio" name="day_type" value="Weekday" id="day-weekday">
+              <label for="day-weekday">Weekday</label>
+            </div>
+            <div class="radio-btn">
+              <input type="radio" name="day_type" value="Weekend" id="day-weekend">
+              <label for="day-weekend">Weekend</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weather Filter -->
+        <div class="filter-section">
+          <h3>Weather Condition</h3>
+          <div class="radio-group" id="weather-group">
+            <div class="radio-btn">
+              <input type="radio" name="rainy_weather" value="All" id="weather-all" checked>
+              <label for="weather-all">All</label>
+            </div>
+            <div class="radio-btn">
+              <input type="radio" name="rainy_weather" value="Yes" id="weather-rainy">
+              <label for="weather-rainy">Rainy</label>
+            </div>
+            <div class="radio-btn">
+              <input type="radio" name="rainy_weather" value="No" id="weather-clear">
+              <label for="weather-clear">Clear</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Discount Applied Filter -->
+        <div class="filter-section">
+          <label class="form-label" for="filter-discount">Promo Discounts</label>
+          <select id="filter-discount" class="custom-select">
+            <option value="All">All Orders</option>
+            <option value="Yes">Discount Applied</option>
+            <option value="No">No Discount</option>
+          </select>
+        </div>
+
+        <!-- Age Filter -->
+        <div class="filter-section">
+          <h3>Customer Age Range</h3>
+          <div class="range-container">
+            <input type="range" id="filter-age-max" min="18" max="60" value="60" class="custom-range">
+            <div class="range-inputs">
+              <span>Min: 18</span>
+              <span>Max Age: <strong id="age-max-value">60</strong></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      
+      <!-- Top Navigation Header -->
+      <header class="header">
+        <div class="header-title">
+          <h2>Food Ordering Behavior Dashboard</h2>
+          <p id="stats-summary">Analyzing 50,000 orders across India</p>
+        </div>
+        <div class="header-controls">
+          <button id="btn-reset-filters" class="btn-reset" title="Reset all dashboard filters">
+            <i data-lucide="refresh-cw"></i> Reset Filters
+          </button>
+          <button id="theme-toggle-btn" class="theme-toggle" aria-label="Toggle dark and light themes">
+            <i data-lucide="moon" class="moon-icon"></i>
+            <i data-lucide="sun" class="sun-icon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dashboard Tabs Selector -->
+      <nav class="dashboard-tabs" aria-label="Dashboard views">
+        <button class="tab-btn active" data-tab="overview">
+          <i data-lucide="layout-dashboard"></i> Executive Overview
+        </button>
+        <button class="tab-btn" data-tab="analyst">
+          <i data-lucide="line-chart"></i> BA (Rahul Sharma)
+        </button>
+        <button class="tab-btn" data-tab="operations">
+          <i data-lucide="truck"></i> Operations (Priya Mehta)
+        </button>
+        <button class="tab-btn" data-tab="customer">
+          <i data-lucide="smile"></i> Customer (Neha Reddy)
+        </button>
+        <button class="tab-btn" data-tab="explorer">
+          <i data-lucide="database"></i> Order Explorer
+        </button>
+      </nav>
+
+      <!-- Tab 1: Executive Overview -->
+      <div id="view-overview" class="tab-content active">
+        <section class="kpi-grid" aria-label="Executive Key Performance Indicators">
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Total Orders</h4>
+              <div class="kpi-value" id="kpi-overview-orders">0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="shopping-bag"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Avg Order Value</h4>
+              <div class="kpi-value" id="kpi-overview-aov">₹0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="indian-rupee"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Avg Delivery Fee</h4>
+              <div class="kpi-value" id="kpi-overview-fee">₹0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="truck"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Avg Rating</h4>
+              <div class="kpi-value" id="kpi-overview-rating">0.0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="star"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Repeat Order %</h4>
+              <div class="kpi-value" id="kpi-overview-repeat">0%</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="user-check"></i></div>
+          </div>
+        </section>
+
+        <section class="charts-grid" aria-label="Executive Overview Charts">
+          <div class="chart-card col-span-2">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Cuisine Popularity vs Average Value</h3>
+                <p>Total orders volume compared with average order expenditure per cuisine</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-overview-cuisine"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>City Market Penetration</h3>
+                <p>Percentage of order distributions across metro areas</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-overview-city"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Customer Mood & Hunger Correlation</h3>
+                <p>Relationship between consumer hunger intensity and psychological state</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-overview-mood"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Weather Conditions Impact Matrix</h3>
+                <p>How rainy weather influences average order value (AOV) vs delivery fees</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-overview-weather"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Social Dynamics (Dining Company)</h3>
+                <p>Who consumers order with vs average ratings given</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-overview-social"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 2: Business Analyst -->
+      <div id="view-analyst" class="tab-content">
+        <section class="kpi-grid" aria-label="Business Analyst KPIs">
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Total Revenue</h4>
+              <div class="kpi-value" id="kpi-analyst-revenue">₹0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="coins"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Avg Order Value (AOV)</h4>
+              <div class="kpi-value" id="kpi-analyst-aov">₹0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="indian-rupee"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>High-Value Orders (>=₹700)</h4>
+              <div class="kpi-value" id="kpi-analyst-highvalue">0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="trending-up"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Promo Applied Order %</h4>
+              <div class="kpi-value" id="kpi-analyst-promo">0%</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="percent"></i></div>
+          </div>
+        </section>
+
+        <section class="charts-grid" aria-label="Business Analyst Visualizations">
+          <div class="chart-card col-span-2">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Cuisine Demand by Meal Type</h3>
+                <p>How different cuisines are ordered across Breakfast, Lunch, Snacks, and Dinner</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-analyst-cuisine-meal"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>City-wise Revenue Distribution</h3>
+                <p>Total revenue generated per city (INR)</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-analyst-city-revenue"></div>
+          </div>
+          <div class="chart-card col-span-2">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Weekday vs Weekend Demand Patterns</h3>
+                <p>Cuisine ordering frequencies segmented by type of day</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-analyst-day-demand"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Promo Discount Revenue Impact</h3>
+                <p>Total revenue contribution from discounted vs non-discounted orders</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-analyst-promo-share"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 3: Operations Manager -->
+      <div id="view-operations" class="tab-content">
+        <section class="kpi-grid" aria-label="Operations KPIs">
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Avg Delivery Time</h4>
+              <div class="kpi-value" id="kpi-ops-time">0.0m</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="clock"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Inefficient Deliveries (>=10m)</h4>
+              <div class="kpi-value" id="kpi-ops-inefficient">0%</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="alert-triangle"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Peak Workload Period</h4>
+              <div class="kpi-value" id="kpi-ops-peak">N/A</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="zap"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Avg Delivery Fee</h4>
+              <div class="kpi-value" id="kpi-ops-fee">₹0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="truck"></i></div>
+          </div>
+        </section>
+
+        <section class="charts-grid" aria-label="Operations Manager Visualizations">
+          <div class="chart-card col-span-2">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Delivery Time Distribution</h3>
+                <p>Frequency of delivery times (1 to 14 minutes) across all orders</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-ops-time-dist"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Average Delivery Time by City</h3>
+                <p>Comparison of mean delivery times across target metropolitan hubs</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-ops-city-time"></div>
+          </div>
+          <div class="chart-card col-span-2">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Workload Distribution by Order Time & City</h3>
+                <p>Workload density (order counts) across city locations and times of day</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-ops-workload"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Rainy Weather Delivery Time Impact</h3>
+                <p>Average delivery time difference under clear vs rainy weather conditions by city</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-ops-weather-time"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 4: Customer Experience -->
+      <div id="view-customer" class="tab-content">
+        <section class="kpi-grid" aria-label="Customer Experience KPIs">
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Avg Customer Rating</h4>
+              <div class="kpi-value" id="kpi-cust-rating">0.0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="star"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>High Ratings (>=4 Stars)</h4>
+              <div class="kpi-value" id="kpi-cust-satisfied">0%</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="award"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Repeat Customer Rate</h4>
+              <div class="kpi-value" id="kpi-cust-repeat">0%</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="user-check"></i></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <h4>Avg Repeat Order AOV</h4>
+              <div class="kpi-value" id="kpi-cust-aov">₹0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="gift"></i></div>
+          </div>
+        </section>
+
+        <section class="charts-grid" aria-label="Customer Insights Visualizations">
+          <div class="chart-card col-span-2">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Satisfaction Rating vs Delivery Time</h3>
+                <p>How average customer rating correlates directly with time taken for delivery</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-cust-rating-time"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Companion Average Ratings</h3>
+                <p>Average rating given based on dining companionship status</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-cust-social-rating"></div>
+          </div>
+          <div class="chart-card col-span-2">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Cuisine Value vs Rating Profiles</h3>
+                <p>Comparison of average order value (AOV) and ratings across cuisines</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-cust-cuisine-price"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">
+                <h3>Satisfaction Scores across Meal Times</h3>
+                <p>Average customer rating given during Breakfast, Lunch, Snacks, and Dinner</p>
+              </div>
+            </div>
+            <div class="chart-body" id="chart-cust-meal-rating"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 5: Order Explorer -->
+      <div id="view-explorer" class="tab-content">
+        <section class="data-explorer" aria-label="Dataset Explorer Table">
+          <div class="explorer-header">
+            <div class="explorer-title">
+              <h3>Raw Order Records Explorer</h3>
+              <p>Filter, search, and page through individual dataset instances</p>
+            </div>
+            <div class="explorer-actions">
+              <div class="search-container">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" class="search-input" placeholder="Search by Order/User ID...">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table" id="data-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>User ID</th>
+                  <th>City</th>
+                  <th>Age</th>
+                  <th>Cuisine</th>
+                  <th>Meal Type</th>
+                  <th>Value (₹)</th>
+                  <th>Rating</th>
+                  <th>Mood</th>
+                  <th>Rainy Weather</th>
+                </tr>
+              </thead>
+              <tbody id="table-body">
+                <!-- Dynamically populated rows -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination">
+            <div class="pagination-info" id="pagination-info">
+              Showing 0 to 0 of 0 entries
+            </div>
+            <div class="pagination-controls" id="pagination-controls">
+              <!-- Dynamically populated buttons -->
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </main>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
